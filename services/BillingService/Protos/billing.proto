@@ -1,0 +1,128 @@
+syntax = "proto3";
+package billing.v1;
+
+option csharp_namespace = "Billing.Grpc";
+
+service BillingService {
+  rpc CreateInvoice (CreateInvoiceRequest) returns (CreateInvoiceResponse);
+  rpc GetInvoice    (GetInvoiceRequest)    returns (GetInvoiceResponse);
+  rpc ListInvoices  (ListInvoicesRequest)  returns (ListInvoicesResponse);
+  rpc AddPayment    (AddPaymentRequest)    returns (AddPaymentResponse);
+  rpc RefundPayment (RefundPaymentRequest) returns (RefundPaymentResponse);
+  rpc VoidInvoice   (VoidInvoiceRequest)   returns (VoidInvoiceResponse);
+}
+
+message Money {
+  string currency = 1;
+  int64 units = 2;
+  int32 nanos = 3;
+}
+
+message TenantId { string value = 1; }
+message AccountId { string value = 1; }
+message InvoiceId { string value = 1; }
+message PaymentId { string value = 1; }
+message RefundId { string value = 1; }
+
+message Pagination {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+enum InvoiceStatus {
+  INVOICE_STATUS_UNSPECIFIED = 0;
+  DRAFT = 1;
+  OPEN = 2;
+  PARTIALLY_PAID = 3;
+  PAID = 4;
+  VOID = 5;
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  SUCCEEDED = 2;
+  FAILED = 3;
+  CANCELED = 4;
+}
+
+message InvoiceItem {
+  string id = 1;
+  string sku = 2;
+  string description = 3;
+  Money unit_price = 4;
+  int32 quantity = 5;
+  Money amount = 6;
+}
+
+message Invoice {
+  string id = 1;
+  string number = 2;
+  string tenant_id = 3;
+  string account_id = 4;
+  InvoiceStatus status = 5;
+  Money subtotal = 6;
+  Money tax = 7;
+  Money total = 8;
+  repeated InvoiceItem items = 9;
+  int64 created_at_utc = 10;
+  int64 updated_at_utc = 11;
+  string metadata_json = 12;
+}
+
+message Payment {
+  string id = 1;
+  string invoice_id = 2;
+  Money amount = 3;
+  PaymentStatus status = 4;
+  string external_id = 5;
+  int64 created_at_utc = 6;
+  string method = 7;
+  string metadata_json = 8;
+}
+
+message IdempotencyKey { string value = 1; }
+
+message CreateInvoiceRequest {
+  string tenant_id = 1;
+  string account_id = 2;
+  repeated InvoiceItem items = 3;
+  string metadata_json = 4;
+  IdempotencyKey idem_key = 5;
+}
+message CreateInvoiceResponse { Invoice invoice = 1; }
+
+message GetInvoiceRequest { string id = 1; }
+message GetInvoiceResponse { Invoice invoice = 1; }
+
+message ListInvoicesRequest {
+  string tenant_id = 1;
+  string account_id = 2;
+  InvoiceStatus status = 3;
+  Pagination page = 4;
+}
+message ListInvoicesResponse {
+  repeated Invoice invoices = 1;
+  string next_page_token = 2;
+}
+
+message AddPaymentRequest {
+  string invoice_id = 1;
+  Money amount = 2;
+  string method = 3;
+  string external_id = 4;
+  IdempotencyKey idem_key = 5;
+  string metadata_json = 6;
+}
+message AddPaymentResponse { Payment payment = 1; Invoice invoice = 2; }
+
+message RefundPaymentRequest {
+  string payment_id = 1;
+  Money amount = 2;
+  IdempotencyKey idem_key = 3;
+  string reason = 4;
+}
+message RefundPaymentResponse { string refund_id = 1; Payment payment = 2; Invoice invoice = 3; }
+
+message VoidInvoiceRequest { string invoice_id = 1; IdempotencyKey idem_key = 2; }
+message VoidInvoiceResponse { Invoice invoice = 1; }
